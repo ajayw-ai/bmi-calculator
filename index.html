@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMI Calculator</title>
+<style>
+  * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at 20% 20%, #0d1f14 0%, #060a08 60%, #000000 100%);
+    background-attachment: fixed;
+    color: #e6f7ec;
+    font-size: 13px;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ---------- floating background decorations ---------- */
+  .bg-emoji {
+    position: fixed;
+    opacity: 0.15;
+    font-size: 42px;
+    animation: floaty 12s ease-in-out infinite;
+    z-index: 0;
+    user-select: none;
+    pointer-events: none;
+  }
+  @keyframes floaty {
+    0%   { transform: translateY(0) rotate(0deg); }
+    50%  { transform: translateY(-25px) rotate(8deg); }
+    100% { transform: translateY(0) rotate(0deg); }
+  }
+
+  /* ---------- main layout ---------- */
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 480px;
+    margin: 30px auto;
+    padding: 20px;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 20px;
+    color: #7CFC98;
+    text-shadow: 0 0 8px rgba(60,255,120,0.4);
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 11px;
+    color: #8fae9c;
+    margin-bottom: 18px;
+  }
+
+  .card {
+    background: linear-gradient(160deg, #0f1a12 0%, #08110a 100%);
+    border: 1px solid #1f3d28;
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: 0 0 20px rgba(0,255,100,0.08), inset 0 0 30px rgba(0,0,0,0.4);
+  }
+
+  /* ---------- gender ---------- */
+  .gender-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .gender-btn {
+    flex: 1;
+    padding: 10px 6px;
+    text-align: center;
+    border-radius: 10px;
+    border: 1px solid #234;
+    background: #0c1610;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-size: 13px;
+  }
+  .gender-btn .sym { font-size: 20px; display: block; }
+  .gender-btn.male.active { border-color: #4fc3f7; background: #0d2230; box-shadow: 0 0 12px rgba(79,195,247,0.5); color: #4fc3f7; }
+  .gender-btn.female.active { border-color: #ff6fae; background: #26101c; box-shadow: 0 0 12px rgba(255,111,174,0.5); color: #ff6fae; }
+
+  /* ---------- field blocks ---------- */
+  .field { margin-bottom: 16px; }
+  .field label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #b6e6c4;
+    margin-bottom: 6px;
+  }
+  .field label .icon { font-size: 15px; }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .tab {
+    padding: 5px 10px;
+    font-size: 11px;
+    border-radius: 6px;
+    border: 1px solid #234a30;
+    background: #0c1912;
+    color: #8fd6a5;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .tab.active {
+    background: #163d24;
+    color: #7CFC98;
+    border-color: #2e8b57;
+  }
+
+  /* vibrate / shake feedback on tab & button click */
+  @keyframes shake {
+    0% { transform: translateX(0); }
+    20% { transform: translateX(-3px) rotate(-1deg); }
+    40% { transform: translateX(3px) rotate(1deg); }
+    60% { transform: translateX(-2px) rotate(-1deg); }
+    80% { transform: translateX(2px) rotate(1deg); }
+    100% { transform: translateX(0); }
+  }
+  .shake { animation: shake 0.35s ease; }
+
+  .input-row { display: flex; gap: 8px; }
+  input[type="number"] {
+    flex: 1;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #234a30;
+    background: #08120b;
+    color: #eafff0;
+    font-size: 13px;
+  }
+  input[type="number"]:focus { outline: none; border-color: #2e8b57; box-shadow: 0 0 6px rgba(46,139,87,0.6); }
+  .unit-suffix {
+    align-self: center;
+    font-size: 11px;
+    color: #7fae8f;
+    min-width: 26px;
+  }
+
+  button#calcBtn {
+    width: 100%;
+    padding: 11px;
+    margin-top: 6px;
+    font-size: 14px;
+    font-weight: bold;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(120deg, #145a32, #27ae60);
+    color: #eafff0;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: transform 0.1s;
+  }
+  button#calcBtn:active { transform: scale(0.97); }
+
+  /* ---------- result "cloud burst" ---------- */
+  .result-zone {
+    position: relative;
+    margin-top: 18px;
+    min-height: 10px;
+  }
+  .result-box {
+    position: relative;
+    padding: 16px;
+    border-radius: 12px;
+    text-align: center;
+    font-size: 13px;
+    display: none;
+    overflow: visible;
+  }
+  .result-box.show {
+    display: block;
+    animation: burstIn 0.5s cubic-bezier(.26,1.6,.42,1);
+  }
+  @keyframes burstIn {
+    0%   { transform: scale(0.1); opacity: 0; filter: blur(6px); }
+    60%  { transform: scale(1.15); opacity: 1; filter: blur(0); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .result-box.warning { background: #3a0d0d; border: 1px solid #ff4d4d; box-shadow: 0 0 25px rgba(255,60,60,0.5); color: #ffb3b3; }
+  .result-box.good    { background: #0d3a1c; border: 1px solid #4dff88; box-shadow: 0 0 25px rgba(60,255,120,0.5); color: #b3ffcb; }
+  .result-box.low     { background: #3a2d0d; border: 1px solid #ffd24d; box-shadow: 0 0 25px rgba(255,210,60,0.5); color: #ffe9b3; }
+  .result-box .big-emoji { font-size: 30px; display: block; margin-bottom: 4px; }
+  .result-box .bmi-value { font-size: 20px; font-weight: bold; }
+  .result-box .bmi-cat { font-size: 13px; margin-top: 2px; }
+
+  .particle {
+    position: absolute;
+    font-size: 16px;
+    pointer-events: none;
+    animation: burstOut 0.8s ease-out forwards;
+  }
+  @keyframes burstOut {
+    0%   { transform: translate(0,0) scale(1); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; }
+  }
+
+  /* ---------- side extra images ---------- */
+  .side-icons {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    z-index: 0;
+    opacity: 0.55;
+    font-size: 30px;
+    user-select: none;
+  }
+  .side-icons.left { left: 12px; }
+  .side-icons.right { right: 12px; }
+  .side-icons span { display: block; text-shadow: 0 0 10px rgba(60,255,120,0.3); }
+
+  @media (max-width: 700px) {
+    .side-icons { display: none; }
+  }
+
+  footer {
+    text-align: center;
+    font-size: 10px;
+    color: #4c6b58;
+    margin: 20px 0 10px;
+  }
+</style>
+</head>
+<body>
+
+  <!-- floating health-conscious background emojis -->
+  <div class="bg-emoji" style="top:8%; left:6%;">🍎</div>
+  <div class="bg-emoji" style="top:15%; left:80%; animation-delay:2s;">🥦</div>
+  <div class="bg-emoji" style="top:35%; left:12%; animation-delay:4s;">🏃</div>
+  <div class="bg-emoji" style="top:60%; left:85%; animation-delay:1s;">🧒</div>
+  <div class="bg-emoji" style="top:75%; left:10%; animation-delay:3s;">📏</div>
+  <div class="bg-emoji" style="top:85%; left:70%; animation-delay:5s;">💪</div>
+  <div class="bg-emoji" style="top:5%; left:45%; animation-delay:2.5s;">🥗</div>
+  <div class="bg-emoji" style="top:50%; left:50%; animation-delay:1.5s;">🧒📏</div>
+
+  <!-- side extra images: sugar meter, smartwatch etc -->
+  <div class="side-icons left">
+    <span title="Blood sugar meter">🩸</span>
+    <span title="Smartwatch">⌚</span>
+    <span title="Heart health">❤️‍🩹</span>
+  </div>
+  <div class="side-icons right">
+    <span title="Fitness tracker">⌚</span>
+    <span title="Healthy food">🍏</span>
+    <span title="Kids height check">🧒📏</span>
+  </div>
+
+  <div class="wrap">
+    <h1>⚕️ BMI Calculator</h1>
+    <div class="subtitle">Check your Body Mass Index in seconds</div>
+
+    <div class="card">
+
+      <!-- gender -->
+      <div class="gender-row">
+        <div class="gender-btn male active" id="genderMale" onclick="selectGender('male')">
+          <span class="sym">♂</span> Male
+        </div>
+        <div class="gender-btn female" id="genderFemale" onclick="selectGender('female')">
+          <span class="sym">♀</span> Female
+        </div>
+      </div>
+
+      <!-- height -->
+      <div class="field">
+        <label><span class="icon">📏</span> Height</label>
+        <div class="tabs" id="heightTabs">
+          <div class="tab active" data-unit="cm">cm</div>
+          <div class="tab" data-unit="m">m</div>
+          <div class="tab" data-unit="ft">ft + in</div>
+        </div>
+        <div class="input-row" id="heightInputs">
+          <input type="number" id="heightCm" placeholder="e.g. 170" min="0" step="0.1">
+          <span class="unit-suffix">cm</span>
+        </div>
+      </div>
+
+      <!-- weight -->
+      <div class="field">
+        <label><span class="icon">⚖️</span> Weight</label>
+        <div class="tabs" id="weightTabs">
+          <div class="tab active" data-unit="kg">kg</div>
+          <div class="tab" data-unit="g">g</div>
+          <div class="tab" data-unit="lb">lb</div>
+        </div>
+        <div class="input-row" id="weightInputs">
+          <input type="number" id="weightKg" placeholder="e.g. 65" min="0" step="0.1">
+          <span class="unit-suffix">kg</span>
+        </div>
+      </div>
+
+      <button id="calcBtn" onclick="calculateBMI(event)">Calculate BMI</button>
+
+      <div class="result-zone">
+        <div class="result-box" id="resultBox"></div>
+      </div>
+
+    </div>
+
+    <footer>Made with 🌿 for learning purposes only — not medical advice</footer>
+  </div>
+
+<script>
+  let gender = 'male';
+  let heightUnit = 'cm';
+  let weightUnit = 'kg';
+  let heightCm = null;   // canonical storage
+  let weightKgVal = null;
+
+  function shakeEl(el) {
+    el.classList.remove('shake');
+    // restart animation
+    void el.offsetWidth;
+    el.classList.add('shake');
+    setTimeout(() => el.classList.remove('shake'), 350);
+  }
+
+  function selectGender(g) {
+    gender = g;
+    document.getElementById('genderMale').classList.toggle('active', g === 'male');
+    document.getElementById('genderFemale').classList.toggle('active', g === 'female');
+    shakeEl(document.getElementById('gender' + (g === 'male' ? 'Male' : 'Female')));
+  }
+
+  /* ---------------- HEIGHT TABS ---------------- */
+  const heightTabsEl = document.getElementById('heightTabs');
+  const heightInputsEl = document.getElementById('heightInputs');
+
+  function readHeightToCm() {
+    if (heightUnit === 'cm') {
+      const v = parseFloat(document.getElementById('heightCm').value);
+      heightCm = isNaN(v) ? null : v;
+    } else if (heightUnit === 'm') {
+      const v = parseFloat(document.getElementById('heightM').value);
+      heightCm = isNaN(v) ? null : v * 100;
+    } else if (heightUnit === 'ft') {
+      const ft = parseFloat(document.getElementById('heightFt').value);
+      const inch = parseFloat(document.getElementById('heightIn').value);
+      const f = isNaN(ft) ? 0 : ft;
+      const i = isNaN(inch) ? 0 : inch;
+      if (isNaN(ft) && isNaN(inch)) { heightCm = null; }
+      else { heightCm = (f * 12 + i) * 2.54; }
+    }
+  }
+
+  function renderHeightInputs() {
+    if (heightUnit === 'cm') {
+      const val = heightCm !== null ? heightCm.toFixed(1) : '';
+      heightInputsEl.innerHTML = `
+        <input type="number" id="heightCm" placeholder="e.g. 170" min="0" step="0.1" value="${val}">
+        <span class="unit-suffix">cm</span>`;
+      document.getElementById('heightCm').addEventListener('input', readHeightToCm);
+    } else if (heightUnit === 'm') {
+      const val = heightCm !== null ? (heightCm / 100).toFixed(2) : '';
+      heightInputsEl.innerHTML = `
+        <input type="number" id="heightM" placeholder="e.g. 1.70" min="0" step="0.01" value="${val}">
+        <span class="unit-suffix">m</span>`;
+      document.getElementById('heightM').addEventListener('input', readHeightToCm);
+    } else if (heightUnit === 'ft') {
+      let ft = '', inch = '';
+      if (heightCm !== null) {
+        const totalInches = heightCm / 2.54;
+        ft = Math.floor(totalInches / 12);
+        inch = (totalInches - ft * 12).toFixed(1);
+      }
+      heightInputsEl.innerHTML = `
+        <input type="number" id="heightFt" placeholder="ft" min="0" step="1" value="${ft}" style="flex:1">
+        <span class="unit-suffix">ft</span>
+        <input type="number" id="heightIn" placeholder="in" min="0" step="0.1" value="${inch}" style="flex:1">
+        <span class="unit-suffix">in</span>`;
+      document.getElementById('heightFt').addEventListener('input', readHeightToCm);
+      document.getElementById('heightIn').addEventListener('input', readHeightToCm);
+    }
+  }
+
+  heightTabsEl.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      readHeightToCm(); // capture current value before switching
+      heightTabsEl.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      heightUnit = tab.dataset.unit;
+      shakeEl(tab);
+      renderHeightInputs();
+    });
+  });
+  document.getElementById('heightCm').addEventListener('input', readHeightToCm);
+
+  /* ---------------- WEIGHT TABS ---------------- */
+  const weightTabsEl = document.getElementById('weightTabs');
+  const weightInputsEl = document.getElementById('weightInputs');
+
+  function readWeightToKg() {
+    if (weightUnit === 'kg') {
+      const v = parseFloat(document.getElementById('weightKg').value);
+      weightKgVal = isNaN(v) ? null : v;
+    } else if (weightUnit === 'g') {
+      const v = parseFloat(document.getElementById('weightG').value);
+      weightKgVal = isNaN(v) ? null : v / 1000;
+    } else if (weightUnit === 'lb') {
+      const v = parseFloat(document.getElementById('weightLb').value);
+      weightKgVal = isNaN(v) ? null : v * 0.45359237;
+    }
+  }
+
+  function renderWeightInputs() {
+    if (weightUnit === 'kg') {
+      const val = weightKgVal !== null ? weightKgVal.toFixed(1) : '';
+      weightInputsEl.innerHTML = `
+        <input type="number" id="weightKg" placeholder="e.g. 65" min="0" step="0.1" value="${val}">
+        <span class="unit-suffix">kg</span>`;
+      document.getElementById('weightKg').addEventListener('input', readWeightToKg);
+    } else if (weightUnit === 'g') {
+      const val = weightKgVal !== null ? (weightKgVal * 1000).toFixed(0) : '';
+      weightInputsEl.innerHTML = `
+        <input type="number" id="weightG" placeholder="e.g. 65000" min="0" step="1" value="${val}">
+        <span class="unit-suffix">g</span>`;
+      document.getElementById('weightG').addEventListener('input', readWeightToKg);
+    } else if (weightUnit === 'lb') {
+      const val = weightKgVal !== null ? (weightKgVal / 0.45359237).toFixed(1) : '';
+      weightInputsEl.innerHTML = `
+        <input type="number" id="weightLb" placeholder="e.g. 143" min="0" step="0.1" value="${val}">
+        <span class="unit-suffix">lb</span>`;
+      document.getElementById('weightLb').addEventListener('input', readWeightToKg);
+    }
+  }
+
+  weightTabsEl.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      readWeightToKg();
+      weightTabsEl.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      weightUnit = tab.dataset.unit;
+      shakeEl(tab);
+      renderWeightInputs();
+    });
+  });
+  document.getElementById('weightKg').addEventListener('input', readWeightToKg);
+
+  /* ---------------- CALCULATE + BURST RESULT ---------------- */
+  function spawnParticles(box) {
+    const emojis = ['✨','💥','🎉','⭐'];
+    for (let i = 0; i < 14; i++) {
+      const p = document.createElement('span');
+      p.className = 'particle';
+      p.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 40 + Math.random() * 60;
+      p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+      p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+      p.style.left = '50%';
+      p.style.top = '10px';
+      box.appendChild(p);
+      setTimeout(() => p.remove(), 850);
+    }
+  }
+
+  function calculateBMI(e) {
+    shakeEl(document.getElementById('calcBtn'));
+    readHeightToCm();
+    readWeightToKg();
+
+    const box = document.getElementById('resultBox');
+
+    if (!heightCm || !weightKgVal || heightCm <= 0 || weightKgVal <= 0) {
+      box.className = 'result-box warning show';
+      box.innerHTML = `<span class="big-emoji">⚠️</span>Please enter a valid height and weight.`;
+      return;
+    }
+
+    const heightM = heightCm / 100;
+    const bmi = weightKgVal / (heightM * heightM);
+    const bmiRounded = bmi.toFixed(1);
+
+    let cls, emoji, category, message;
+
+    if (bmi < 18.5) {
+      cls = 'low';
+      emoji = '🙂🍽️';
+      category = 'Underweight';
+      message = 'You could eat a little more — nourish yourself!';
+    } else if (bmi < 25) {
+      cls = 'good';
+      emoji = '👍';
+      category = 'Normal weight';
+      message = 'Great job! You are in a healthy range.';
+    } else if (bmi < 30) {
+      cls = 'warning';
+      emoji = '⚠️';
+      category = 'Overweight';
+      message = 'Consider a balanced diet and more activity.';
+    } else {
+      cls = 'warning';
+      emoji = '⚠️';
+      category = 'Obese';
+      message = 'It is recommended to consult a health professional.';
+    }
+
+    box.className = 'result-box ' + cls;
+    box.innerHTML = `
+      <span class="big-emoji">${emoji}</span>
+      <div class="bmi-value">BMI: ${bmiRounded}</div>
+      <div class="bmi-cat">${category}</div>
+      <div style="margin-top:6px;font-size:11px;">${message}</div>`;
+
+    // trigger burst-in animation (restart)
+    box.classList.remove('show');
+    void box.offsetWidth;
+    box.classList.add('show');
+
+    spawnParticles(box);
+  }
+
+  // initial render
+  renderHeightInputs();
+  renderWeightInputs();
+</script>
+
+</body>
+</html>
